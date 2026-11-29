@@ -214,12 +214,94 @@ async function studentRPC(action,payload={}){
 }
 
 async function clubClassPanel(view){
- const panel=node('section','card');panel.append(node('h3','','Antrenör ve sınıf düzenle'));view.append(panel);
- try{await loadTeacherStudents();if(!panel.isConnected)return;const form=node('form','ca-teacher-form'),student=node('select'),coach=node('select'),group=node('input'),feedback=node('p','muted');student.setAttribute('aria-label','Sporcu');coach.setAttribute('aria-label','Antrenör');group.setAttribute('aria-label','Sınıf');group.required=true;group.maxLength=40;group.value='A';
- for(const st of realRoster){const o=node('option','',st.name+' · '+(st.classes||[]).map(c=>c.class_name).join(', '));o.value=st.id;student.append(o)}
- const teachers=realProfile.role==='admin'?(await adminTeacherAction({action:'list'})).teachers:[{id:realUser.id,display_name:currentName()}];
- for(const t of teachers||[]){const o=node('option','',t.display_name||t.username);o.value=t.id;coach.append(o)}
- const save=button('Sınıfa kaydet',()=>{},'btn');save.type='submit';form.append(student,coach,group,save);form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{const {error}=await authClient.rpc('barida_class_assign',{p_student:student.value,p_teacher:coach.value,p_class:group.value.trim()});if(error)throw error;feedback.textContent='✓ Antrenör ve sınıf kaydedildi.';await loadTeacherStudents()}catch(e){feedback.textContent=e.message}finally{save.disabled=false}};panel.append(form,feedback);
+ const panel=node('section','card');
+ panel.append(node('h3','','Antrenör ve sınıf düzenle'));
+ view.append(panel);
+ try{
+  await loadTeacherStudents();
+  if(!panel.isConnected)return;
+  const roster=realRoster;
+  const teachers=realProfile.role==='admin'
+   ?(await adminTeacherAction({action:'list'})).teachers||[]
+   :[{id:realUser.id,display_name:currentName()}];
+  if(!panel.isConnected)return;
+  const form=node('form','ca-teacher-form'),student=node('select'),coach=node('select');
+  const group=node('select'),newGroup=node('input'),feedback=node('p','muted');
+  feedback.setAttribute('role','status');
+  const field=(title,input)=>{const label=node('label','',title);label.append(input);return label};
+  const option=(value,label)=>Object.assign(node('option','',label),{value});
+  const newClassValue='__new_class__';
+  newGroup.maxLength=40;
+  const newGroupField=field('Yeni sınıf adı',newGroup);
+  const assignments=new Map(roster.map(st=>[st.id,new Map((st.classes||[]).map(c=>[c.teacher_id,c.class_name]))]));
+  const coachIds=new Set(teachers.map(t=>t.id));
+  for(const st of roster)student.append(option(st.id,st.name||st.user));
+  for(const t of teachers)coach.append(option(t.id,t.display_name||t.username));
+  const save=button('Sınıfa kaydet',null,'btn');
+  save.type='submit';
+
+  function syncFields(){
+   const creating=group.value===newClassValue;
+   newGroupField.hidden=!creating;
+   newGroup.disabled=!creating;
+   newGroup.required=creating;
+   save.disabled=!student.value||!coach.value||!group.value;
+  }
+  function showClasses(){
+   const names=new Set();
+   for(const links of assignments.values()){
+    const name=links.get(coach.value);
+    if(name)names.add(name);
+   }
+   group.replaceChildren(option('','Sınıf seçin'));
+   for(const name of [...names].sort((a,b)=>a.localeCompare(b,'tr'))){
+    group.append(option('class:'+name,name));
+   }
+   group.append(option(newClassValue,'Yeni sınıf oluştur'));
+   const current=assignments.get(student.value)?.get(coach.value);
+   group.value=names.has(current)?'class:'+current:'';
+   group.disabled=!coach.value;
+   newGroup.value='';
+   syncFields();
+  }
+  function selectStudent(){
+   const links=assignments.get(student.value);
+   if(!links?.has(coach.value)){
+    const assignedCoach=[...(links?.keys()||[])].find(id=>coachIds.has(id));
+    if(assignedCoach)coach.value=assignedCoach;
+   }
+   feedback.textContent='';
+   showClasses();
+  }
+  form.append(field('Sporcu',student),field('Antrenör',coach),field('Sınıf',group),newGroupField,save);
+  student.onchange=selectStudent;
+  coach.onchange=()=>{feedback.textContent='';showClasses()};
+  group.onchange=()=>{feedback.textContent='';syncFields()};
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(save.disabled)return;
+   const p_student=student.value,p_teacher=coach.value;
+   const p_class=group.value===newClassValue?newGroup.value.trim():group.value.slice('class:'.length);
+   if(!p_class){feedback.textContent='Sınıf adını girin.';return}
+   for(const control of [student,coach,group,newGroup,save])control.disabled=true;
+   try{
+    const {error}=await authClient.rpc('barida_class_assign',{p_student,p_teacher,p_class});
+    if(error)throw error;
+    if(!panel.isConnected)return;
+    assignments.get(p_student).set(p_teacher,p_class);
+    showClasses();
+    feedback.textContent='✓ '+p_class+' sınıfına kaydedildi.';
+   }catch(e){
+    if(panel.isConnected)feedback.textContent=e.message;
+   }finally{
+    student.disabled=false;
+    coach.disabled=false;
+    group.disabled=!coach.value;
+    syncFields();
+   }
+  };
+  panel.append(form,feedback);
+  selectStudent();
  }catch(e){panel.append(node('p','auth-error',e.message))}
 }
 
@@ -250,8 +332,9 @@ async function adminStudents(){
  if(!realUser||realProfile?.role!=='admin'){view.append(node('p','auth-error','Yalnızca yöneticiler görüntüleyebilir.'));return}
  const status=node('p','muted','Sporcu hesapları yükleniyor…');view.append(status);
  try{
-  const students=await studentRPC('list');clubClassPanel(view);
-  if(section!=='admin-students')return;
+  const students=await studentRPC('list');
+  if(section!=='admin-students'||!status.isConnected)return;
+  clubClassPanel(view);
   const controls=node('div','barida-admin-student-controls');
   const search=node('input');search.type='search';search.placeholder='🔎 Sporcu adı veya kullanıcı adı';
   search.setAttribute('aria-label','Sporcu ara');
