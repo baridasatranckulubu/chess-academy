@@ -1,6 +1,7 @@
 /* BARIDA club home: identical content for every authenticated role. */
 (()=>{'use strict';
  const releases=[
+  {tag:'30 KASIM 2026 · SPORCU KAYDI',title:'Sporcuya kullanıcı adı ve ilk giriş şifresi belirleme',items:['Yönetici ve antrenör yeni sporcu kaydında kullanıcı adını kendisi belirler. İlk giriş şifresi yazılırken görünür.','Yeni sporcular belirlenen kullanıcı adı ve şifreyle giriş yapar. Mevcut sporcular kendi giriş bilgilerini kullanmaya devam eder.']},
   {tag:'30 KASIM 2026 · SINIF YOKLAMASI',title:'Her sınıf için ayrı yoklama',items:['Yönetici antrenör ve sınıfı, antrenör ise kendi sınıfını seçerek yoklama alabilir. Aynı gün antrenmanı olan sınıflar ayrı listelenir.','Sporcu kaydında seçilen antrenörün mevcut sınıfları önerilir. Yeni yoklamalar geçmişte tarih ve sınıfa göre gösterilir.']},
   {tag:'29 KASIM 2026 · ANTRENÖR TELEFONU',title:'Antrenör kaydında isteğe bağlı telefon',items:['Telefon boş bırakılabilir veya 05 ile başlayacak şekilde girilebilir. Girilen bir bilgide hata varsa ilgili alan belirtilir.']}, 
   {tag:'29 KASIM 2026 · ANTRENÖR KAYDI',title:'Yalnızca isimle antrenör ekleme',items:['İletişim ve mesleki bilgiler isteğe bağlıdır. Boş bırakılan kullanıcı adı ve şifre otomatik oluşturulur.']},

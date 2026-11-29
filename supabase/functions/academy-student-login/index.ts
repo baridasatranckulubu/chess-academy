@@ -29,6 +29,6 @@ Deno.serve(protect(async(req)=>{
    return send({session:data.session});
  }
  }
- return send({error:"İsim soyisim veya şifre hatalı."},401);
+ return send({error:"Giriş bilgileri veya şifre hatalı."},401);
  }catch{return send({error:"Giriş başarısız."},400)}
 }));

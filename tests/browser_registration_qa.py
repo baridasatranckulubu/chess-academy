@@ -25,7 +25,7 @@ try:
    page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    page.goto(f'http://127.0.0.1:{server.server_port}/academy.html');page.wait_for_function("!document.querySelector('#app').hidden")
    if role=='teacher':
-    page.evaluate("window.baridaNavigate('student-register')");page.locator('#studentCreateName').fill('Test Sporcu');page.locator('#studentCreatePassword').fill('Test-password-123');page.locator('#studentCreateSubmit').click();status=page.locator('#studentCreateMessage')
+    page.evaluate("window.baridaNavigate('student-register')");page.locator('#studentCreateName').fill('Test Sporcu');page.locator('#studentCreateUsername').fill('test-sporcu');assert page.locator('#studentCreatePassword').get_attribute('type')=='text';page.locator('#studentCreatePassword').fill('Test-password-123');page.locator('#studentCreateSubmit').click();status=page.locator('#studentCreateMessage')
    else:
     page.evaluate("window.baridaNavigate('admin-teachers')");page.locator('.ca-teacher-form [name=display_name]').fill('Test Antrenör');page.locator('.ca-teacher-form [type=submit]').click();status=page.locator('#teacherCreateMessage')
    status.filter(has_text='Kayıt kontrol hatası').wait_for();assert status.get_attribute('role')=='alert';assert status.get_attribute('data-state')=='error'
