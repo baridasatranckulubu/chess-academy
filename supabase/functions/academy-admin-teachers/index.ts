@@ -26,9 +26,13 @@ Deno.serve(protect(async req=>{
  if(["create","update"].includes(action)){
   if((details.phone&&!/^\+[1-9][0-9]{7,14}$/.test(details.phone))||details.home_address.length>500||details.specialization.length>160||details.notes.length>1000||details.email_contact.length>254||(details.email_contact&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email_contact))||(details.experience_years!==null&&(!Number.isInteger(details.experience_years)||details.experience_years<0||details.experience_years>70)))return reply({error:"Öğretmen iletişim veya meslek bilgileri geçersiz"},400);
  }
- const username=String(body.username||"").trim().toLocaleLowerCase("tr"),display_name=String(body.display_name||"").trim()||username,password=String(body.password||"");
+ const requestedUsername=String(body.username||"").trim().toLocaleLowerCase("tr");
+ const username=requestedUsername||(action==="create"?"antrenor_"+crypto.randomUUID().replaceAll("-","").slice(0,16):"");
+ const display_name=String(body.display_name||"").trim()||(action==="update"?username:"");
+ const password=String(body.password||"")||(action==="create"?crypto.randomUUID():"");
  if(action==="create"){
-  if(!/^[\p{L}\p{N}_.-]+$/u.test(username)||!display_name||!password)return reply({error:"Kullanıcı adı, isim ve şifre boş bırakılamaz."},400);
+  if(!display_name)return reply({error:"Antrenörün adını girin."},400);
+  if(!/^[\p{L}\p{N}_.-]+$/u.test(username))return reply({error:"Kullanıcı adı geçersiz."},400);
   const {data:existing}=await admin.from("profiles").select("id").eq("username",username).maybeSingle();
   if(existing)return reply({error:"Kullanıcı adı kullanılıyor"},409);
   const email="teacher-"+crypto.randomUUID()+"@teachers.invalid";
