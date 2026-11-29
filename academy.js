@@ -213,7 +213,7 @@ async function studentRPC(action,payload={}){
  return data;
 }
 
-async function clubClassPanel(view){
+async function clubClassPanel(view,adminStudents){
  const panel=node('section','card');
  panel.append(node('h3','','Antrenör ve sınıf düzenle'));
  view.append(panel);
@@ -237,6 +237,45 @@ async function clubClassPanel(view){
   const coachIds=new Set(teachers.map(t=>t.id));
   for(const st of roster)student.append(option(st.id,st.name||st.user));
   for(const t of teachers)coach.append(option(t.id,t.display_name||t.username));
+  const directory=adminStudents?node('section','card'):null;
+  const classList=node('div','barida-class-roster-list');
+  if(directory){
+   directory.append(node('h3','','Sınıflar ve sporcular'),classList);
+   panel.after(directory);
+  }
+  const coachNames=new Map(teachers.map(t=>[t.id,t.display_name||t.username]));
+
+  function refreshClassDirectory(){
+   if(!directory?.isConnected)return;
+   const opened=new Set([...classList.querySelectorAll('details[open]')].map(card=>card.dataset.classKey));
+   const classes=new Map();
+   for(const st of adminStudents){
+    for(const [coachId,name] of assignments.get(st.id)||[]){
+     const key=JSON.stringify([coachId,name]);
+     if(!classes.has(key))classes.set(key,{key,name,coach:coachNames.get(coachId)||'Antrenör bilgisi yok',students:[]});
+     classes.get(key).students.push(st);
+    }
+   }
+   classList.replaceChildren();
+   if(!classes.size)classList.append(node('p','muted','Henüz sporcu atanmış bir sınıf yok.'));
+   const sorted=[...classes.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr')||a.coach.localeCompare(b.coach,'tr'));
+   for(const group of sorted){
+    const card=node('details','panel barida-admin-student-card');
+    card.dataset.classKey=group.key;
+    card.open=opened.has(group.key);
+    const title=node('summary','barida-admin-student-summary');
+    const identity=node('span','barida-admin-student-person');
+    identity.append(node('strong','',group.name),node('small','',group.coach));
+    title.append(identity,node('span','',group.students.length+' sporcu'),node('span','','⌄'));
+    const members=node('ul','barida-admin-student-body');
+    for(const st of group.students.sort((a,b)=>(a.name||a.username||'').localeCompare(b.name||b.username||'','tr'))){
+     members.append(node('li','',(st.name||st.username)+(st.active===false?' · Pasif':'')));
+    }
+    card.append(title,members);
+    classList.append(card);
+   }
+  }
+
   const save=button('Sınıfa kaydet',null,'btn');
   save.type='submit';
 
@@ -290,6 +329,7 @@ async function clubClassPanel(view){
     if(!panel.isConnected)return;
     assignments.get(p_student).set(p_teacher,p_class);
     showClasses();
+    refreshClassDirectory();
     feedback.textContent='✓ '+p_class+' sınıfına kaydedildi.';
    }catch(e){
     if(panel.isConnected)feedback.textContent=e.message;
@@ -302,6 +342,8 @@ async function clubClassPanel(view){
   };
   panel.append(form,feedback);
   selectStudent();
+  refreshClassDirectory();
+  return refreshClassDirectory;
  }catch(e){panel.append(node('p','auth-error',e.message))}
 }
 
@@ -334,7 +376,8 @@ async function adminStudents(){
  try{
   const students=await studentRPC('list');
   if(section!=='admin-students'||!status.isConnected)return;
-  clubClassPanel(view);
+  let refreshClassDirectory;
+  clubClassPanel(view,students).then(refresh=>{refreshClassDirectory=refresh});
   const controls=node('div','barida-admin-student-controls');
   const search=node('input');search.type='search';search.placeholder='🔎 Sporcu adı veya kullanıcı adı';
   search.setAttribute('aria-label','Sporcu ara');
@@ -345,6 +388,7 @@ async function adminStudents(){
   controls.append(search,filter);view.append(controls);
   const list=node('div','barida-admin-student-list');view.append(list);
   const draw=()=>{
+    refreshClassDirectory?.();
     const activeCount=students.filter(st=>st.active!==false).length;
     const needle=search.value.trim().toLocaleLowerCase('tr');
     const shown=students.filter(st=>{
