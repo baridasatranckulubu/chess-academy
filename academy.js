@@ -61,7 +61,7 @@ const homeBrand=document.querySelector('.topbar .brand');if(homeBrand){homeBrand
 function login(r){if(realUser)window.BaridaTraffic?.connect(authClient,realUser.id);$('createStudentOpen').hidden=!(r==='teacher'&&!!realUser);role=r;if(realUser)window.BaridaSiteTime?.connect(authClient,realUser.id,'https://kbqupsfylankcjgtjzld.supabase.co','sb_publishable_BCw6h-WGENfTHeyMa2qqYw_E-f-1QdG');sessionStart=r==='student'?Date.now():0;syncStudent();section='club-home';$('entry').hidden=true;$('app').hidden=false;render()}
 async function logout(){window.baridaBeginLogout?.();await window.BaridaTraffic?.logout();sessionGeneration++;progressSaveQueue=Promise.resolve();window.BaridaNotificationFiles?.reset();window.BaridaResultSync?.disconnect();await window.BaridaPush?.disconnect();window.BaridaSiteTime?.disconnect();addSeconds();sessionStart=0;if(realUser&&authClient){await authClient.auth.signOut();realUser=null;realProfile=null;}role='';studentAccountActive=true;$('caThemeToggle')?.remove();$('caAdminBellWrap')?.remove();$('caAdminBellPanel')?.remove();notificationCache=[];notificationTimer=0;notificationAccount='';paymentSyncTimer=0;$('createStudentOpen').hidden=true;$('profileName').textContent='';$('entry').hidden=false;$('app').hidden=true;renderEntry()}
 function renderEntry(){document.documentElement.lang=lang;$('entryTitle').textContent=t(8);$('entryNote').textContent=realUser?'':t(20);$('entryStudent').textContent=t(28);$('entryTeacher').textContent=t(29);$('entrySub').textContent=bi('Gerçek kayıt gerektirmeyen, kişisel veri toplamayan antrenman önizlemesi.','A local preview with no personal data collection.');}
-function render(){if(section!=='pet-home')developmentRevision++;if(realUser&&realProfile?.role==='student'&&!studentAccountActive)section='account-paused';if(hiddenPages.has(section))section='pet-home';ensureAdminBell();ensureThemeSwitch();if(role==='teacher'&&section==='student-detail'){}document.documentElement.lang=lang;renderEntry();$('demoBanner').textContent=t(20);$('roleLabel').textContent=realProfile?.role==='admin'?'♚ Yönetici':role==='teacher'?'♛ '+t(1):'♙ '+currentName();$('profileName').textContent=realUser?currentName():(role==='teacher'?'Antrenör • Demo':currentName());$('heading').textContent=t(8);$('courseCount').textContent=String((role==='teacher'?studentData(teacherStudent):data).completed.length);$('sidebar').replaceChildren();const navGroups=[['🎯 Antrenman',[['pet-home','📈 Gelişim Merkezim'],['home','♟ Analiz Tahtası'],['federation','🏆 TSF Kaynakları'],['tactics','🧩 Bulmacalar'],['coordinates','🎯 Koordinat Avı'],]],['🎓 Akademi',[['assignments','📝 Ödevler'],['progress','📈 Rating ve İlerleme']]]];if(role==='teacher'||realProfile?.role==='admin')navGroups.unshift(['♛ Antrenör Çalışma Alanı',[['teacher-home','♛ Antrenör Çalışma Alanı'],['teacher-students','Sporcular'],['attendance','📅 Yoklama'],['teacher-overview','Sınıf Raporları'],['lichess-student-games','♟ Lichess Maç Takibi']]]);if(realProfile?.role==='admin'&&realUser)navGroups.unshift(['🛡️ Yönetim',[['staff-home','🛡️ Kulüp Yönetim Merkezi'],['admin-teachers','♛ Antrenör Kaydı'],['admin-teacher-list','♛ Antrenör Yönetimi'],['admin-messages','✉️ Bildirim Gönder'],['admin-payments','💳 Ödemeler'],['admin-students','👥 Sporcu Yönetimi'],['student-register','＋ Sporcu Kaydı'],['admin-rating','🏆 Rating Yönetimi'],['admin-accounts','🔑 Yönetici Hesapları'],['admin-traffic','📊 Trafik Kayıtları'],['site-updates','✨ Site İçi Güncellemeler']]]);let mobileNav=$('clubMobileNav');if(!mobileNav){mobileNav=node('select');mobileNav.id='clubMobileNav';mobileNav.setAttribute('aria-label','Bölüm seçin');$('sidebar').before(mobileNav)}mobileNav.replaceChildren();const placeholder=node('option','','Bölüm seçin');placeholder.value='';placeholder.disabled=true;placeholder.selected=section==='club-home';mobileNav.append(placeholder);for(const [label,links] of navGroups){const group=node('optgroup');group.label=label;for(const [key,title] of links){const option=node('option','',title);option.value=key;option.selected=section===key;group.append(option)}mobileNav.append(group)}mobileNav.onchange=()=>showSection(mobileNav.value);for(const [label,links] of navGroups){const group=document.createElement('details');group.className='nav-category';const title=document.createElement('summary');title.textContent=label;const inner=document.createElement('div');inner.className='nav-category-items';for(const [key,name] of links){const item=button(name,()=>{document.querySelectorAll('.nav-category').forEach(x=>x.open=false);showSection(key)},'navitem'+(section===key?' active':''));item.setAttribute('aria-current',section===key?'page':'false');inner.append(item)}group.append(title,inner);if(links.some(([key])=>key==='teacher-home')){group.classList.add('barida-teacher-nav');group.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){group.open=true}});group.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!group.contains(document.activeElement)){group.open=false}})} $('sidebar').append(group)}document.querySelectorAll('.nav-category').forEach(group=>group.addEventListener('toggle',()=>{if(group.open){document.querySelectorAll('.nav-category').forEach(other=>{if(other!==group)other.open=false});const studentMenu=$('studentPanelMenu');if(studentMenu){studentMenu.hidden=true;$('createStudentOpen').setAttribute('aria-expanded','false')}}}));$('logout').textContent=t(7);$('view').className='';$('view').replaceChildren();$('view').classList.toggle('ca-payments-view',section==='admin-payments');if(section==='account-paused'){$('view').append(node('h2','','⏸ Sporcu hesabın pasif'),node('p','', 'Hesabın yönetim tarafından geçici olarak pasife alındı. Oturum açabilirsin ancak çalışmalara ve ödevlerine erişim kapalıdır. Geçmiş kayıtların korunur. Hesabın yeniden aktif edildiğinde sayfayı yenile.'));}if(section==='club-home')window.BaridaClub.render($('view'),showSection);if(section==='admin-traffic'){if(realProfile?.role==='admin')window.BaridaTraffic?.render($('view'),authClient);else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='site-updates'){if(realProfile?.role==='admin')window.BaridaClub.updates($('view'));else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='pet-home'){petAcademy();if(realProfile?.role==='student')studentPasswordHelp($('view'));}if(section==='admin-accounts'){if(realProfile?.role==='admin'&&realUser){const owner=realUser.id,generation=sessionGeneration;window.BaridaAdminAccounts.render($('view'),{userId:owner,isCurrent:()=>realUser?.id===owner&&sessionGeneration===generation&&section==='admin-accounts',request:adminAccountAction})}else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='staff-home')staffDashboard();if(section==='teacher-home')teacherHome();if(section==='home')home();if(section==='rival-search')rivalSearch();if(section==='lichess')embedded('/lichess','♟ Lichess');if(section==='students')students();if(section==='teacher-students')teacherStudentsOverview();if(section==='attendance')renderAttendance();if(section==='admin-teachers')adminTeachers();if(section==='admin-teacher-list')adminTeacherList();if(section==='admin-messages')adminMessages();if(section==='admin-payments')adminPayments();if(section==='admin-students')adminStudents();if(section==='student-register')renderStudentRegistration();if(section==='teacher-overview')teacherOverview();if(section==='lichess-student-games')lichessStudentGames();if(section==='lichess-player-hub')lichessPlayerHub();if(section==='student-detail'){if(realUser)renderRealStudentDetail();else studentDetail();}if(section==='courses')courses();if(section==='practice')practice();if(section==='beginner')embedded('beginner.html?v=20261020-seamfix56','🌱 Satranç İlk Adım');if(section==='federation')embedded('federation.html','🏆 TSF ve Resmî Kaynaklar');if(section==='tactics')embedded('puzzles.html?v=20261025-history1','🧩 Bulmacalar');if(['school','openings','rush','endgame','daily'].includes(section))embedded('training-lab.html?v=20261020-seamfix56&mode='+({school:'lessons',openings:'openings',rush:'rush',endgame:'endgame',daily:'daily'}[section]),'♛ Uygulamalı Satranç Laboratuvarı');if(section==='coordinates')embedded('coordinates.html?v=20261025-lichess-sfx1','🎯 Koordinat Avı');if(section==='board')embedded('/lichess','İnteraktif Satranç Tahtası');if(section==='classroom')embedded('classroom.html?v=20261019-unified57','Sınıf Analizi ve Hamle Defteri');if(section==='assignments'){if(realUser)realAssignments();else assignments();}if(section==='progress')baridaRatingPage();if(section==='admin-rating')baridaRatingPage(true);if(realUser)refreshAdminBell();}
+function render(){if(section!=='pet-home')developmentRevision++;if(realUser&&realProfile?.role==='student'&&!studentAccountActive)section='account-paused';if(hiddenPages.has(section))section='pet-home';ensureAdminBell();ensureThemeSwitch();if(role==='teacher'&&section==='student-detail'){}document.documentElement.lang=lang;renderEntry();$('demoBanner').textContent=t(20);$('roleLabel').textContent=realProfile?.role==='admin'?'♚ Yönetici':role==='teacher'?'♛ '+t(1):'♙ '+currentName();$('profileName').textContent=realUser?currentName():(role==='teacher'?'Antrenör • Demo':currentName());$('heading').textContent=t(8);$('courseCount').textContent=String((role==='teacher'?studentData(teacherStudent):data).completed.length);$('sidebar').replaceChildren();const navGroups=[['🎯 Antrenman',[['pet-home','📈 Gelişim Merkezim'],['home','♟ Analiz Tahtası'],['federation','🏆 TSF Kaynakları'],['tactics','🧩 Bulmacalar'],['coordinates','🎯 Koordinat Avı'],]],['🎓 Akademi',[['assignments','📝 Ödevler'],['progress','📈 Rating ve İlerleme']]]];if(role==='teacher'||realProfile?.role==='admin')navGroups.unshift(['♛ Antrenör Çalışma Alanı',[['teacher-home','♛ Antrenör Çalışma Alanı'],['teacher-students','Sporcular'],['attendance','📅 Yoklama'],['teacher-overview','Sınıf Raporları'],['lichess-student-games','♟ Lichess Maç Takibi']]]);if(realProfile?.role==='admin'&&realUser)navGroups.unshift(['🛡️ Yönetim',[['staff-home','🛡️ Kulüp Yönetim Merkezi'],['admin-teachers','♛ Antrenör Kaydı'],['admin-teacher-list','♛ Antrenör Yönetimi'],['admin-messages','✉️ Bildirim Gönder'],['admin-payments','💳 Ödemeler'],['admin-students','👥 Sporcu Yönetimi'],['attendance','📅 Sınıf Yoklaması'],['student-register','＋ Sporcu Kaydı'],['admin-rating','🏆 Rating Yönetimi'],['admin-accounts','🔑 Yönetici Hesapları'],['admin-traffic','📊 Trafik Kayıtları'],['site-updates','✨ Site İçi Güncellemeler']]]);let mobileNav=$('clubMobileNav');if(!mobileNav){mobileNav=node('select');mobileNav.id='clubMobileNav';mobileNav.setAttribute('aria-label','Bölüm seçin');$('sidebar').before(mobileNav)}mobileNav.replaceChildren();const placeholder=node('option','','Bölüm seçin');placeholder.value='';placeholder.disabled=true;placeholder.selected=section==='club-home';mobileNav.append(placeholder);for(const [label,links] of navGroups){const group=node('optgroup');group.label=label;for(const [key,title] of links){const option=node('option','',title);option.value=key;option.selected=section===key;group.append(option)}mobileNav.append(group)}mobileNav.onchange=()=>showSection(mobileNav.value);for(const [label,links] of navGroups){const group=document.createElement('details');group.className='nav-category';const title=document.createElement('summary');title.textContent=label;const inner=document.createElement('div');inner.className='nav-category-items';for(const [key,name] of links){const item=button(name,()=>{document.querySelectorAll('.nav-category').forEach(x=>x.open=false);showSection(key)},'navitem'+(section===key?' active':''));item.setAttribute('aria-current',section===key?'page':'false');inner.append(item)}group.append(title,inner);if(links.some(([key])=>key==='teacher-home')){group.classList.add('barida-teacher-nav');group.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){group.open=true}});group.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!group.contains(document.activeElement)){group.open=false}})} $('sidebar').append(group)}document.querySelectorAll('.nav-category').forEach(group=>group.addEventListener('toggle',()=>{if(group.open){document.querySelectorAll('.nav-category').forEach(other=>{if(other!==group)other.open=false});const studentMenu=$('studentPanelMenu');if(studentMenu){studentMenu.hidden=true;$('createStudentOpen').setAttribute('aria-expanded','false')}}}));$('logout').textContent=t(7);$('view').className='';$('view').replaceChildren();$('view').classList.toggle('ca-payments-view',section==='admin-payments');if(section==='account-paused'){$('view').append(node('h2','','⏸ Sporcu hesabın pasif'),node('p','', 'Hesabın yönetim tarafından geçici olarak pasife alındı. Oturum açabilirsin ancak çalışmalara ve ödevlerine erişim kapalıdır. Geçmiş kayıtların korunur. Hesabın yeniden aktif edildiğinde sayfayı yenile.'));}if(section==='club-home')window.BaridaClub.render($('view'),showSection);if(section==='admin-traffic'){if(realProfile?.role==='admin')window.BaridaTraffic?.render($('view'),authClient);else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='site-updates'){if(realProfile?.role==='admin')window.BaridaClub.updates($('view'));else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='pet-home'){petAcademy();if(realProfile?.role==='student')studentPasswordHelp($('view'));}if(section==='admin-accounts'){if(realProfile?.role==='admin'&&realUser){const owner=realUser.id,generation=sessionGeneration;window.BaridaAdminAccounts.render($('view'),{userId:owner,isCurrent:()=>realUser?.id===owner&&sessionGeneration===generation&&section==='admin-accounts',request:adminAccountAction})}else $('view').append(node('p','auth-error','Bu sayfa yalnızca yönetime açıktır.'));}if(section==='staff-home')staffDashboard();if(section==='teacher-home')teacherHome();if(section==='home')home();if(section==='rival-search')rivalSearch();if(section==='lichess')embedded('/lichess','♟ Lichess');if(section==='students')students();if(section==='teacher-students')teacherStudentsOverview();if(section==='attendance')renderAttendance();if(section==='admin-teachers')adminTeachers();if(section==='admin-teacher-list')adminTeacherList();if(section==='admin-messages')adminMessages();if(section==='admin-payments')adminPayments();if(section==='admin-students')adminStudents();if(section==='student-register')renderStudentRegistration();if(section==='teacher-overview')teacherOverview();if(section==='lichess-student-games')lichessStudentGames();if(section==='lichess-player-hub')lichessPlayerHub();if(section==='student-detail'){if(realUser)renderRealStudentDetail();else studentDetail();}if(section==='courses')courses();if(section==='practice')practice();if(section==='beginner')embedded('beginner.html?v=20261020-seamfix56','🌱 Satranç İlk Adım');if(section==='federation')embedded('federation.html','🏆 TSF ve Resmî Kaynaklar');if(section==='tactics')embedded('puzzles.html?v=20261025-history1','🧩 Bulmacalar');if(['school','openings','rush','endgame','daily'].includes(section))embedded('training-lab.html?v=20261020-seamfix56&mode='+({school:'lessons',openings:'openings',rush:'rush',endgame:'endgame',daily:'daily'}[section]),'♛ Uygulamalı Satranç Laboratuvarı');if(section==='coordinates')embedded('coordinates.html?v=20261025-lichess-sfx1','🎯 Koordinat Avı');if(section==='board')embedded('/lichess','İnteraktif Satranç Tahtası');if(section==='classroom')embedded('classroom.html?v=20261019-unified57','Sınıf Analizi ve Hamle Defteri');if(section==='assignments'){if(realUser)realAssignments();else assignments();}if(section==='progress')baridaRatingPage();if(section==='admin-rating')baridaRatingPage(true);if(realUser)refreshAdminBell();}
 
 const CA_THEME_KEY='barida-academy-theme';
 function applyAcademyTheme(theme){const light=theme==='light';document.documentElement.dataset.academyTheme=light?'light':'dark';document.querySelectorAll('#view iframe').forEach(f=>{try{f.contentDocument.documentElement.dataset.academyTheme=light?'light':'dark'}catch{}});try{localStorage.setItem(CA_THEME_KEY,light?'light':'dark')}catch{}const btn=$('caThemeToggle');if(btn){const piece=realProfile?.role==='admin'?'♚':role==='teacher'?'♛':'♟';const lightPiece=realProfile?.role==='admin'?'♔':role==='teacher'?'♕':'♙';btn.textContent=light?piece:lightPiece;btn.title=light?'Koyu temaya geç':'Açık temaya geç';btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(light))}}
@@ -595,7 +595,7 @@ async function staffDashboard(){
  clubQuestionHistory(detail,realRoster);stat('📝',realRoster.reduce((n,x)=>n+x.assignments_total,0),'Toplam ödev');stat('✓',realRoster.reduce((n,x)=>n+x.assignments_done,0),'Tamamlanan ödev');detail.append(node('h3','','♛ Antrenör bazında performans'));
  if(teacherLoadError)detail.append(node('p','sd-note','Antrenör istatistikleri alınamadı: '+teacherLoadError.message));else if(!teachers.length)detail.append(node('p','sd-note','Henüz kayıtlı antrenör bulunmuyor.'));
  teachers.forEach(t=>{const owned=(links||[]).filter(l=>l.teacher_id===t.id).map(l=>l.student_id),rows=(progress||[]).filter(p=>owned.includes(p.user_id)),q=rows.reduce((n,p)=>n+(Number(p.questions_answered)||0),0),c=rows.reduce((n,p)=>n+(Number(p.correct_answers)||0),0);line(t.display_name||t.username,accessible?owned.length+' sporcu · '+q+' soru':'Sporcu verisine erişilemiyor',accessible&&q?Math.round(c/q*100)+'%':'—')});
- quick.append(node('h3','','⚡ Yönetim kısayolları'),node('div','sd-actions'));action('♛ Antrenörler','admin-teacher-list');action('👑 Antrenör ekle','admin-teachers');action('💳 Ödemeler','admin-payments');action('👥 Sporcu Yönetimi','admin-students');action('✉️ Bildirim gönder','admin-messages');
+ quick.append(node('h3','','⚡ Yönetim kısayolları'),node('div','sd-actions'));action('♛ Antrenörler','admin-teacher-list');action('👑 Antrenör ekle','admin-teachers');action('💳 Ödemeler','admin-payments');action('👥 Sporcu Yönetimi','admin-students');action('📅 Sınıf Yoklaması','attendance');action('✉️ Bildirim gönder','admin-messages');
  status.textContent=teacherLoadError?'Yönetici istatistik servisine erişilemiyor. Antrenör ve ödeme yönetimi kısayolları kullanılabilir.':accessible?'Tüm sporcuların güncel soru ve ödev kayıtları yüklendi.':'Antrenörler yüklendi. Sporcu ilerleme verilerinin bir kısmına erişilemiyor; eksik rakamlar sıfır gösterilmedi.';
  }else{
  await loadTeacherStudents();if(section!=='staff-home')return;
@@ -1221,24 +1221,227 @@ function attendanceDate(d=new Date()){return [d.getFullYear(),String(d.getMonth(
 function schedulePicker(selected=[]){const box=node('div','ca-schedule-days');attendanceDays.forEach((day,i)=>{const label=node('label','ca-schedule-day');const cb=node('input');cb.type='checkbox';cb.value=String(i);cb.checked=selected.includes(i);label.append(cb,node('span','',day));box.append(label)});return box}
 function pickedSchedule(box){return [...box.querySelectorAll('input:checked')].map(x=>Number(x.value))}
 async function attendanceRPC(name,params){const {data,error}=await authClient.rpc('academy_attendance_'+name,params);if(error)throw error;return data}
+const attendanceMarks = [
+ ['present', '✓ Geldi', '✓ Gelenler', 'geldi'],
+ ['absent', '✕ Gelmedi', '✕ Gelmeyenler', 'gelmedi'],
+ ['excused', '◌ İzinli', '◌ İzinliler', 'izinli']
+];
 async function renderAttendance(){
- const view=$('view');view.classList.add('ca-attendance-view');view.replaceChildren(node('h2','','📅 Çalışma Yoklaması'),node('p','muted','Her sporcunun haftalık antrenman günlerine göre yoklama listesi otomatik hazırlanır. Tamamlanan kayıtlar geriye dönük saklanır.'));
- const tools=node('div','ca-attendance-tools'),date=node('input');date.type='date';date.value=attendanceDate();date.max=attendanceDate(new Date(Date.now()+86400000));const prev=button('◀ Önceki gün',()=>{const d=new Date(date.value+'T12:00:00');d.setDate(d.getDate()-1);date.value=attendanceDate(d);load()},'btn small');const next=button('Sonraki gün ▶',()=>{const d=new Date(date.value+'T12:00:00');d.setDate(d.getDate()+1);date.value=attendanceDate(d);load()},'btn small');tools.append(prev,date,next);view.append(tools);
- const status=node('p','muted','Yoklama yükleniyor…'),list=node('div','ca-attendance-list');view.append(status,list);
- const finish=button('✓ Yoklamayı Tamamla',async()=>{},'btn gold');finish.disabled=true;view.append(finish);
- const historyHead=node('h3','','📚 Geçmiş Yoklamalar'),month=node('input');month.type='month';month.value=attendanceDate().slice(0,7);const history=node('div','ca-attendance-history');view.append(historyHead,month,history);
- async function loadHistory(){history.replaceChildren();try{const rows=await attendanceRPC('history',{p_month:month.value+'-01'});if(!rows.length){history.append(node('p','muted','Bu ay henüz tamamlanmış yoklama yok.'));return}const groups=new Map();rows.forEach(x=>{if(!groups.has(x.class_date))groups.set(x.class_date,[]);groups.get(x.class_date).push(x)});for(const [day,entries] of groups){const present=entries.filter(x=>x.status==='present').length,absent=entries.filter(x=>x.status==='absent').length,excused=entries.filter(x=>x.status==='excused').length;const card=document.createElement('details');card.className='ca-attendance-history-card';const heading=document.createElement('summary');heading.className='ca-attendance-history-title';heading.append(node('strong','',new Date(day+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),node('span','',present+' geldi · '+absent+' gelmedi · '+excused+' izinli'));card.append(heading);const body=node('div','ca-attendance-history-body');for(const [key,title] of [['present','✓ Gelenler'],['absent','✕ Gelmeyenler'],['excused','◌ İzinliler']]){const people=entries.filter(x=>x.status===key),group=node('section','ca-attendance-history-group ca-status-'+key);group.append(node('h5','',title+' ('+people.length+')'));if(people.length){const names=node('ul','');people.forEach(x=>names.append(node('li','',x.student_name)));group.append(names)}else group.append(node('p','muted','Sporcu yok'));body.append(group)}card.append(body);history.append(card)}}catch(e){history.append(node('p','auth-error',e.message))}}
- async function load(){list.hidden=false;finish.hidden=false;status.classList.remove('ca-attendance-success');list.replaceChildren();finish.disabled=true;status.textContent='Yoklama yükleniyor…';try{const rows=await attendanceRPC('roster',{p_date:date.value});if(section!=='attendance')return;status.textContent=rows.length+' sporcu · '+date.value;if(!rows.length){list.append(node('p','muted','Bu tarihe kayıtlı sporcu yok. Sporcularım bölümünden haftalık antrenman günlerini belirleyin.'));return}const choices=new Map();rows.forEach(x=>{const row=node('article','ca-attendance-row');row.append(node('strong','',x.student_name));const group=node('div','ca-attendance-choices');for(const [key,label] of [['present','✓ Geldi'],['absent','✕ Gelmedi'],['excused','◌ İzinli']]){const btn=button(label,()=>{choices.set(x.student_id,key);group.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');finish.disabled=choices.size!==rows.length},'btn small');if(x.status===key){choices.set(x.student_id,key);btn.classList.add('selected')}group.append(btn)}row.append(group);list.append(row)});finish.disabled=choices.size!==rows.length;finish.onclick=async()=>{if(choices.size!==rows.length){alert('Lütfen tüm sporcuları işaretleyin.');return}finish.disabled=true;try{await attendanceRPC('complete',{p_date:date.value,p_entries:rows.map(x=>({student_id:x.student_id,status:choices.get(x.student_id)}))});const savedStatuses=[...choices.values()];const joined=savedStatuses.filter(x=>x==='present').length;const missed=savedStatuses.filter(x=>x==='absent').length;const permitted=savedStatuses.filter(x=>x==='excused').length;status.textContent='✓ '+(date.value===attendanceDate()?'Bugünün':'Seçilen günün')+' yoklaması alınmıştır. '+joined+' sporcu katıldı. '+missed+' sporcu katılmadı. '+permitted+' sporcu izinli.';status.classList.add('ca-attendance-success');list.replaceChildren();list.hidden=true;finish.hidden=true;await loadHistory()}catch(e){alert('Yoklama kaydedilemedi: '+e.message)}finally{finish.disabled=false}}}catch(e){status.textContent='Yoklama yüklenemedi: '+e.message}}
- date.onchange=load;month.onchange=loadHistory;await Promise.all([load(),loadHistory()])
+ const view=$('view'), admin=realProfile?.role==='admin';
+ view.classList.add('ca-attendance-view');
+ view.replaceChildren(node('h2','','📅 Sınıf Yoklaması'),
+  node('p','muted','Tarihi ve sınıfı seçin. Liste, sporcuların haftalık antrenman günlerine göre hazırlanır.'));
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+ const tools=node('div','ca-attendance-tools'), date=node('input'), classSelect=node('select');
+ date.type='date';
+ date.value=today;
+ date.max=today;
+ date.setAttribute('aria-label','Yoklama tarihi');
+ classSelect.setAttribute('aria-label','Yoklama sınıfı');
+ const moveDate=offset=>{
+  const day=new Date((date.value||today)+'T12:00:00');
+  day.setDate(day.getDate()+offset);
+  const value=attendanceDate(day);
+  if(value<=today){date.value=value;load()}
+ };
+ const prev=button('Önceki gün',()=>moveDate(-1),'btn small');
+ const next=button('Sonraki gün',()=>moveDate(1),'btn small');
+ const classLabel=node('label','','Sınıf ');
+ classLabel.append(classSelect);
+ tools.append(prev,date,next,classLabel);
+ const status=node('p','muted'), list=node('div','ca-attendance-list');
+ status.setAttribute('role','status');
+ const finish=button('✓ Yoklamayı Tamamla',null,'btn gold');
+ const month=node('input'), history=node('div','ca-attendance-history');
+ month.type='month';
+ month.value=today.slice(0,7);
+ month.setAttribute('aria-label','Yoklama geçmişi ayı');
+ view.append(tools,status,list,finish,node('h3','','📚 Geçmiş Yoklamalar'),month,history);
+
+ let groups=new Map(), rosterRequest=0, historyRequest=0;
+ const groupKey=row=>JSON.stringify([row.teacher_id,row.class_name]);
+ const groupName=row=>{
+  const name=row.class_name??'Sınıf bilgisi bulunmayan kayıtlar';
+  return admin?(row.teacher_name||'Antrenör bilgisi bulunamadı')+' · '+name:name;
+ };
+ const counts=rows=>attendanceMarks.map(([key,,,label])=>rows.filter(row=>row.status===key).length+' '+label).join(' · ');
+
+ async function loadHistory(){
+  const request=++historyRequest;
+  history.replaceChildren();
+  if(!month.value)return;
+  try{
+   const rows=await attendanceRPC('class_history',{p_month:month.value+'-01'});
+   if(request!==historyRequest||!history.isConnected)return;
+   const byClass=new Map();
+   for(const row of rows){
+    const key=JSON.stringify([row.class_date,groupKey(row)]);
+    if(!byClass.has(key))byClass.set(key,[]);
+    byClass.get(key).push(row);
+   }
+   if(!rows.length)history.append(node('p','muted','Bu ay henüz tamamlanmış yoklama yok.'));
+   for(const entries of byClass.values()){
+    const first=entries[0];
+    const day=new Date(first.class_date+'T12:00:00').toLocaleDateString('tr-TR',
+     {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const card=node('details','ca-attendance-history-card'), heading=node('summary','ca-attendance-history-title');
+    heading.append(node('strong','',day+' · '+groupName(first)),node('span','',counts(entries)));
+    const body=node('div','ca-attendance-history-body');
+    for(const [key,,title] of attendanceMarks){
+     const people=entries.filter(row=>row.status===key);
+     const group=node('section','ca-attendance-history-group ca-status-'+key);
+     group.append(node('h5','',title+' ('+people.length+')'));
+     if(people.length){
+      const names=node('ul');
+      for(const row of people)names.append(node('li','',row.student_name));
+      group.append(names);
+     }else group.append(node('p','muted','Sporcu yok'));
+     body.append(group);
+    }
+    card.append(heading,body);
+    history.append(card);
+   }
+  }catch(e){
+   if(request===historyRequest)history.append(node('p','auth-error',e.message));
+  }
+ }
+
+ function showClass(){
+  const key=classSelect.value, rows=groups.get(key), day=date.value, request=rosterRequest;
+  list.replaceChildren();
+  status.classList.remove('ca-attendance-success');
+  finish.hidden=!rows;
+  finish.disabled=true;
+  finish.onclick=null;
+  if(!rows){
+   status.textContent=groups.size?'Yoklama almak için sınıf seçin.':'Bu tarihte programlı sporcu bulunamadı.';
+   return;
+  }
+  status.textContent=groupName(rows[0])+' · '+rows.length+' sporcu';
+  const choices=new Map(rows.filter(row=>row.status).map(row=>[row.student_id,row.status]));
+  for(const athlete of rows){
+   const row=node('article','ca-attendance-row'), marks=node('div','ca-attendance-choices');
+   row.append(node('strong','',athlete.student_name),marks);
+   for(const [key,label] of attendanceMarks){
+    const mark=button(label,()=>{
+     choices.set(athlete.student_id,key);
+     for(const btn of marks.querySelectorAll('button')){
+      const selected=btn===mark;
+      btn.classList.toggle('selected',selected);
+      btn.setAttribute('aria-pressed',String(selected));
+     }
+     finish.disabled=choices.size!==rows.length;
+    },'btn small');
+    mark.classList.toggle('selected',athlete.status===key);
+    mark.setAttribute('aria-pressed',String(athlete.status===key));
+    marks.append(mark);
+   }
+   list.append(row);
+  }
+  finish.disabled=choices.size!==rows.length;
+  finish.onclick=async()=>{
+   if(finish.disabled||choices.size!==rows.length)return;
+   finish.disabled=true;
+   for(const control of [prev,date,next,classSelect])control.disabled=true;
+   const buttons=list.querySelectorAll('button');
+   for(const btn of buttons)btn.disabled=true;
+   const entries=rows.map(row=>({student_id:row.student_id,status:choices.get(row.student_id)}));
+   const current=()=>request===rosterRequest&&key===classSelect.value&&list.isConnected;
+   try{
+    await attendanceRPC('class_complete',{p_date:day,p_teacher:rows[0].teacher_id,
+     p_class:rows[0].class_name,p_entries:entries});
+    for(const row of rows)row.status=choices.get(row.student_id);
+    if(current()){
+     status.textContent='✓ '+groupName(rows[0])+' yoklaması kaydedildi. '+counts(entries)+'.';
+     status.classList.add('ca-attendance-success');
+     list.replaceChildren();
+     finish.hidden=true;
+    }
+    if(history.isConnected)loadHistory();
+   }catch(e){
+    if(current()){
+     status.textContent='Yoklama kaydedilemedi. '+e.message;
+     for(const btn of buttons)btn.disabled=false;
+     finish.disabled=false;
+    }
+   }finally{
+    if(current()){
+     for(const control of [prev,date,classSelect])control.disabled=false;
+     next.disabled=day>=today;
+    }
+   }
+  };
+ }
+
+ async function load(){
+  const request=++rosterRequest, day=date.value, previous=classSelect.value;
+  next.disabled=!day||day>=today;
+  groups=new Map();
+  classSelect.disabled=true;
+  classSelect.replaceChildren();
+  showClass();
+  if(!day){status.textContent='Yoklama tarihi seçin.';return}
+  status.textContent='Yoklama yükleniyor…';
+  try{
+   const rows=await attendanceRPC('class_roster',{p_date:day});
+   if(request!==rosterRequest||!list.isConnected)return;
+   for(const row of rows){
+    const key=groupKey(row);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(row);
+   }
+   const placeholder=node('option','','Sınıf seçin');
+   placeholder.value='';
+   classSelect.append(placeholder);
+   for(const [key,entries] of groups){
+    const option=node('option','',groupName(entries[0]));
+    option.value=key;
+    classSelect.append(option);
+   }
+   classSelect.disabled=!groups.size;
+   classSelect.value=groups.has(previous)?previous:groups.size===1?groups.keys().next().value:'';
+   showClass();
+  }catch(e){
+   if(request===rosterRequest)status.textContent='Yoklama yüklenemedi. '+e.message;
+  }
+ }
+ classSelect.onchange=showClass;
+ date.onchange=load;
+ month.onchange=loadHistory;
+ await Promise.all([load(),loadHistory()]);
 }
 async function setupRegistrationClass(){
- const teacher=$('studentCreateTeacher');teacher.replaceChildren();$('studentCreateSubmit').disabled=true;
+ const teacher=$('studentCreateTeacher'), suggestions=$('studentClassSuggestions');
+ const registrationForm=teacher.form, account=realUser.id, generation=sessionGeneration;
+ teacher.replaceChildren();suggestions.replaceChildren();$('studentCreateSubmit').disabled=true;
  if(realProfile?.role==='admin'){const result=await adminTeacherAction({action:'list'});for(const t of result.teachers||[]){const opt=node('option','',t.display_name||t.username);opt.value=t.id;teacher.append(opt)}}else{const opt=node('option','',currentName());opt.value=realUser.id;teacher.append(opt)}
  teacher.disabled=realProfile?.role!=='admin';
  clubChoiceButtons(teacher,$('studentTeacherChoices'),'Antrenör seçin');
  if(!teacher.options.length){registrationStatus($('studentCreateMessage'),'Önce bir antrenör hesabı ekleyin.','error')}
  $('studentCreateSubmit').disabled=!teacher.value;
 
+ const classesByCoach=new Map();
+ const updateSuggestions=()=>{
+  suggestions.replaceChildren();
+  const names=classesByCoach.get(teacher.value);
+  if(!names)return;
+  for(const name of [...names].sort((a,b)=>a.localeCompare(b,'tr'))){
+   const option=node('option');
+   option.value=name;
+   suggestions.append(option);
+  }
+ };
+ teacher.onchange=updateSuggestions;
+ registrationForm.onreset=()=>setTimeout(updateSuggestions,0);
+ const {data:rows,error}=await authClient.rpc('barida_club_roster');
+ if(error||realUser?.id!==account||sessionGeneration!==generation||teacher.onchange!==updateSuggestions)return;
+ for(const athlete of rows||[]){
+  for(const group of athlete.classes||[]){
+   if(!classesByCoach.has(group.teacher_id))classesByCoach.set(group.teacher_id,new Set());
+   classesByCoach.get(group.teacher_id).add(group.class_name);
+  }
+ }
+ updateSuggestions();
 }
 function openStudentRegistration(){if(role!=='teacher'||!realUser)return;$('studentCreateMessage').textContent='';showSection('student-register')}
 function renderStudentRegistration(){const view=$('view');view.replaceChildren();view.append(node('h2','','♟ Yeni Sporcu Kaydı'),node('p','muted','Sporcu bilgilerini ve giriş şifresini bu sayfada belirleyin.'));const wrap=node('section','student-registration-page');const form=$('studentCreateForm');wrap.append(form);view.append(wrap);setupRegistrationClass().catch(e=>registrationStatus($('studentCreateMessage'),e.message,'error'));$('studentCreateCancel').textContent='←';$('studentCreateCancel').setAttribute('aria-label','Sporcu bilgilerine dön')}
