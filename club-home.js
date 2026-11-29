@@ -1,6 +1,7 @@
 /* BARIDA club home: identical content for every authenticated role. */
 (()=>{'use strict';
  const releases=[
+  {tag:'29 KASIM 2026 · ANTRENÖR TELEFONU',title:'Antrenör kaydında isteğe bağlı telefon',items:['Telefon boş bırakılabilir veya 05 ile başlayacak şekilde girilebilir. Girilen bir bilgide hata varsa ilgili alan belirtilir.']}, 
   {tag:'29 KASIM 2026 · ANTRENÖR KAYDI',title:'Yalnızca isimle antrenör ekleme',items:['İletişim ve mesleki bilgiler isteğe bağlıdır. Boş bırakılan kullanıcı adı ve şifre otomatik oluşturulur.']},
   {tag:'28 KASIM 2026 · YÖNETİCİ HESAPLARI',title:'Yönetici oluşturma ve panelden şifre güncelleme',items:['Yönetici kartlarında kullanıcı adı gösterilir. Yeni yönetici oluştururken ve kayıtlı yöneticinin şifresini değiştirirken şifre tekrar alanı eşleşmeyi kontrol eder.','Yöneticiler şifreyi hesap listesinden güncelleyebilir. Kendi şifresini değiştiren yöneticiye giriş ekranında kaydetme sonucu gösterilir.']},
   {tag:'28 KASIM 2026 · YÖNETİM GİRİŞİ',title:'Barida Yönetim girişi ve şifre kurtarma',items:['Antrenör ve yönetim giriş sekmesi açıkça adlandırıldı. Barida Yönetim kullanıcı adı sporcu sekmesine yazıldığında yönetim girişi seçilir.','Kurtarma bağlantısı kulüp ana sayfasına döndüğünde yeni şifre ekranı açılır. Yeni şifre, bağlantı doğrulandıktan sonra ortak hesap servisiyle kaydedilir.']},

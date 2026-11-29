@@ -1,6 +1,14 @@
 import {protect} from "../_shared/protection.ts";
 import {newPasswordAttributes,changedPasswordAttributes,passwordForLogin} from "../_shared/passwords.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
+function normalizeTeacherPhone(value){
+ const digits=String(value??"").replace(/[\s().-]/g,"");
+ if(!digits||digits==="+90")return null;
+ if(/^0\d{10}$/.test(digits))return "+90"+digits.slice(1);
+ if(/^\d{10}$/.test(digits))return "+90"+digits;
+ if(/^90\d{10}$/.test(digits))return "+"+digits;
+ return digits.startsWith("00")?"+"+digits.slice(2):digits;
+}
 Deno.serve(protect(async req=>{
  const headers={"content-type":"application/json","access-control-allow-origin":"*","access-control-allow-headers":"authorization,apikey,content-type,x-client-info","access-control-allow-methods":"POST,OPTIONS"};
  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -22,9 +30,14 @@ Deno.serve(protect(async req=>{
   if(error)return reply({error:"Öğretmenler alınamadı"},500);
   const {data:extra}=await admin.from("teacher_details").select("*").in("user_id",(data||[]).map(t=>t.id));return reply({teachers:(data||[]).map(t=>({...t,...(extra||[]).find(d=>d.user_id===t.id)}))});
  }
- const details={phone:String(body.phone||"").replace(/[\s()-]/g,"")||null,home_address:String(body.home_address||"").trim(),email_contact:String(body.email_contact||"").trim(),specialization:String(body.specialization||"").trim(),experience_years:body.experience_years===""||body.experience_years==null?null:Number(body.experience_years),fide_id:String(body.fide_id||"").trim(),employment_type:String(body.employment_type||"").trim(),start_date:body.start_date||null,notes:String(body.notes||"").trim()};
+ const details={phone:normalizeTeacherPhone(body.phone),home_address:String(body.home_address||"").trim(),email_contact:String(body.email_contact||"").trim(),specialization:String(body.specialization||"").trim(),experience_years:body.experience_years===""||body.experience_years==null?null:Number(body.experience_years),fide_id:String(body.fide_id||"").trim(),employment_type:String(body.employment_type||"").trim(),start_date:body.start_date||null,notes:String(body.notes||"").trim()};
  if(["create","update"].includes(action)){
-  if((details.phone&&!/^\+[1-9][0-9]{7,14}$/.test(details.phone))||details.home_address.length>500||details.specialization.length>160||details.notes.length>1000||details.email_contact.length>254||(details.email_contact&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email_contact))||(details.experience_years!==null&&(!Number.isInteger(details.experience_years)||details.experience_years<0||details.experience_years>70)))return reply({error:"Öğretmen iletişim veya meslek bilgileri geçersiz"},400);
+  if(details.phone&&!/^\+[1-9][0-9]{7,14}$/.test(details.phone))return reply({error:"Telefon numarasını 05xx xxx xx xx biçiminde veya ülke koduyla girin. İsterseniz boş bırakabilirsiniz."},400);
+  if(details.email_contact&&(details.email_contact.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email_contact)))return reply({error:"E-posta adresini kontrol edin veya alanı boş bırakın."},400);
+  if(details.experience_years!==null&&(!Number.isInteger(details.experience_years)||details.experience_years<0||details.experience_years>70))return reply({error:"Deneyim yılı için 0 ile 70 arasında bir tam sayı girin veya alanı boş bırakın."},400);
+  if(details.home_address.length>500)return reply({error:"Adres en fazla 500 karakter olabilir."},400);
+  if(details.specialization.length>160)return reply({error:"Uzmanlık alanı en fazla 160 karakter olabilir."},400);
+  if(details.notes.length>1000)return reply({error:"Yönetici notları en fazla 1000 karakter olabilir."},400);
  }
  const requestedUsername=String(body.username||"").trim().toLocaleLowerCase("tr");
  const username=requestedUsername||(action==="create"?"antrenor_"+crypto.randomUUID().replaceAll("-","").slice(0,16):"");
