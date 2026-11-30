@@ -1,7 +1,7 @@
 {
   "source": "Lichess Open Database (CC0)",
   "source_url": "https://database.lichess.org/#puzzles",
-  "count": 145662,
+  "count": 145625,
   "scanned": "Lichess full source stream",
   "shards": [
     "part-beginner.json",
