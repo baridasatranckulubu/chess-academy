@@ -49,7 +49,7 @@
  function render(view,onNavigate){
   view.className='club-home';view.replaceChildren();
   const hero=el('section','club-hero');hero.setAttribute('aria-labelledby','club-title');
-  const image=el('img','club-hero-art');const sade=document.documentElement.dataset.baridaTheme==='sade';image.src=sade?'barida-sade-logo.webp':'assets/club/robot-neon-hero.webp';image.alt=sade?'Barida 32 Satranç Spor Kulübü logosu':'Yeşil ve pembe neon ışıklar altında Barida satranç robotu; temsili kulüp sahnesi';image.width=sade?640:1672;image.height=sade?640:941;image.fetchPriority='high';image.decoding='async';
+  const image=el('img','club-hero-art');image.src='assets/club/robot-neon-hero.webp';image.alt='Yeşil ve pembe neon ışıklar altında Barida satranç robotu; temsili kulüp sahnesi';image.width=1672;image.height=941;image.fetchPriority='high';image.decoding='async';
   const copy=el('div','club-hero-copy');copy.append(el('p','club-eyebrow','ISPARTA · BARIDA SATRANÇ SPOR KULÜBÜ'));
   const title=el('h1','','Geleceğin hamlesi');title.id='club-title';title.append(el('span','','Barida’da başlar.'));
   copy.append(title,el('p','club-hero-lead','Gerçek bir rakip. Yeni bir bakış açısı. Satranç robotuyla tanış; antrenmanlarını kulüp ruhuyla bir üst seviyeye taşı.'));
