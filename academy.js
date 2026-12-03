@@ -174,6 +174,69 @@ function paymentDue(plan,index){const date=payDate(plan.startDate);if(plan.caden
 function paymentDates(plan,until){const result=[];if(!plan?.enabled)return result;for(let i=0;i<1500;i++){const date=paymentDue(plan,i);if(date>until)break;result.push(date)}return result}
 const money=n=>Number(n||0).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
 async function paymentRPC(action,payload={}){const {data,error}=await authClient.rpc('academy_admin_payment_action',{p_action:action,p_payload:payload});if(error)throw error;return data}
+let adminPaymentMonth='';
+function monthlyPaymentTotals(students,month){
+  const start=month+'-01';
+  const cents=amount=>Math.round(Number(amount)*100)||0;
+  let received=0,remaining=0;
+  for(const {plan,receipts=[]} of students){
+    const paidDates=new Set();
+    for(const receipt of receipts||[]){
+      if(!receipt.dueDate?.startsWith(month+'-'))continue;
+      paidDates.add(receipt.dueDate);
+      received+=cents(receipt.amount);
+    }
+    if(!plan?.enabled||!plan.startDate||plan.startDate.slice(0,7)>month)continue;
+    const amount=cents(plan.amount);
+    // Find the first due date in the month without scanning the entire plan history.
+    let first=0,last=0;
+    if(plan.startDate<start){
+      last=1;
+      while(last<4194304&&paymentDue(plan,last)<start){first=last+1;last*=2}
+      while(first<last){
+        const middle=Math.floor((first+last)/2);
+        if(paymentDue(plan,middle)<start)first=middle+1;else last=middle;
+      }
+    }
+    for(let i=first;i<first+31;i++){
+      const due=paymentDue(plan,i);
+      if(!due.startsWith(month+'-'))break;
+      if(!paidDates.has(due))remaining+=amount;
+    }
+  }
+  return {expected:(received+remaining)/100,received:received/100,remaining:remaining/100};
+}
+function paymentMonthSummary(students,currentMonth){
+  if(!adminPaymentMonth)adminPaymentMonth=currentMonth;
+  const panel=node('section','panel ca-payment-month-summary');
+  panel.setAttribute('aria-labelledby','ca-payment-month-heading');
+  const heading=node('h3','','Aylık Ödeme Özeti');heading.id='ca-payment-month-heading';
+  const label=node('label','','Ay ');
+  const picker=node('input','ca-payments-input');picker.type='month';picker.value=adminPaymentMonth;
+  if(picker.type!=='month')picker.placeholder='YYYY-AA';
+  label.append(picker);
+  const display=node('div','');
+  display.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:12px;margin-top:12px';
+  const values={};
+  for(const [key,title] of [['expected','Beklenen'],['received','Tahsil edilen'],['remaining','Kalan']]){
+    const metric=node('div','');
+    metric.append(node('div','muted',title),values[key]=node('strong','',''));
+    display.append(metric);
+  }
+  const renderTotals=()=>{
+    const totals=monthlyPaymentTotals(students,adminPaymentMonth);
+    for(const [key,value] of Object.entries(totals))values[key].textContent=money(value);
+  };
+  picker.addEventListener('change',()=>{
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(picker.value)||Number(picker.value.slice(0,4))<1900){
+      picker.value=adminPaymentMonth;return;
+    }
+    adminPaymentMonth=picker.value;renderTotals();
+  });
+  renderTotals();
+  panel.append(heading,label,display,node('p','muted','Ödemeler vade ayına göre gösterilir. Planı olmayan sporcular için yeni ödeme hesaplanmaz.'));
+  return panel;
+}
 async function adminPayments(){
  const view=$('view');if(realProfile?.role!=='admin'||!realUser){view.append(node('p','auth-error','Bu bölüm yalnızca yönetici içindir.'));return}
  view.append(node('h2','','💳 Sporcu Ödemeleri'),node('p','muted','Sporcu kayıtlarından isim ve telefon bilgileri alınır. Vade yaklaşınca yönetici panelinde uyarı görünür. WhatsApp mesajı gönderme işlemi onayınızla açılır.'));
@@ -182,7 +245,8 @@ async function adminPayments(){
  const students=await paymentRPC('list');let accountStatuses=new Map();try{const records=await studentRPC('list');accountStatuses=new Map(records.map(st=>[st.id,st.active!==false]))}catch{}const today=payISO(new Date()),future=new Date();future.setDate(future.getDate()+35);const until=payISO(future);
  const alerts=[];let totalReceived=0;for(const st of students){const receipts=st.receipts||[];totalReceived+=receipts.reduce((n,r)=>n+Number(r.amount),0);if(!st.plan?.enabled)continue;const paid=new Set(receipts.map(r=>r.dueDate));for(const date of paymentDates(st.plan,until)){if(paid.has(date))continue;const diff=Math.round((payDate(date)-payDate(today))/86400000);if(diff<=Number(st.plan.remindDays||0))alerts.push({st,date,diff})}}
  alerts.sort((a,b)=>a.date.localeCompare(b.date));
- status.textContent='👥 '+students.length+' sporcu · 🔔 '+alerts.length+' yaklaşan/gecikmiş ödeme · 💰 Tahsil edilen '+money(totalReceived);
+ status.textContent='👥 '+students.length+' sporcu · 🔔 '+alerts.length+' yaklaşan/gecikmiş ödeme · 💰 Tüm dönemlerde tahsil edilen '+money(totalReceived);
+  view.append(paymentMonthSummary(students,today.slice(0,7)));
  const alertBox=node('section','panel ca-payments-alerts');alertBox.append(node('h3','','🔔 Ödeme bildirimleri ('+alerts.length+')'));
  if(!alerts.length)alertBox.append(node('p','muted','Şu anda yaklaşan veya gecikmiş ödeme bulunmuyor.'));
  for(const {st,date,diff} of alerts.slice(0,80)){const row=node('div','');row.style.cssText='padding:10px;border-bottom:1px solid #ffffff24';row.append(node('strong','',st.name+' · '+money(st.plan.amount)),node('p','',diff<0?'⚠️ '+Math.abs(diff)+' gün gecikti. Son ödeme: '+date:diff===0?'🔴 Bugün son ödeme günü: '+date:'⏰ '+diff+' gün sonra ödeme günü: '+date));row.append(button('Ödeme alındı ✓',async()=>{if(!confirm(st.name+' için '+date+' tarihli '+money(st.plan.amount)+' ödeme alındı mı?'))return;try{await paymentRPC('mark_paid',{studentId:st.id,dueDate:date});paymentBadgeCache.at=0;notificationTimer=0;showSection('admin-payments')}catch(e){alert(e.message)}},'btn small'));const digits=String(st.phone||'').replace(/\D/g,'');if(digits){const phone=digits.startsWith('0')?'90'+digits.slice(1):digits.startsWith('90')?digits:'90'+digits;const msg='Sayın velimiz, '+st.name+' adlı sporcumuzun '+date+' tarihli '+money(st.plan.amount)+' tutarındaki ödeme günü yaklaşmaktadır. Son ödeme tarihiniz '+date+'. Daha fazla bilgi için BARIDA Satranç Kulübü ile iletişime geçiniz.';const wa=node('a','btn small','💬 WhatsApp mesajını hazırla');wa.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener noreferrer';wa.style.marginLeft='8px';row.append(wa)}else row.append(node('p','muted','WhatsApp için kayıtlı telefon yok.'));alertBox.append(row)}
