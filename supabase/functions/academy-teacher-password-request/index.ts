@@ -10,7 +10,8 @@ Deno.serve(protect(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply({error:"İstek desteklenmiyor."},405);
  try{
-  const {username}=await req.json(),name=staffIdentity(username);
+  const {username,role}=await req.json(),name=staffIdentity(username);
+  if(role!==undefined&&role!=="admin"&&role!=="teacher")return reply({error:"Geçersiz giriş türü."},400);
   if(!name)return reply({error:"Lütfen öğretmen kullanıcı adınızı girin."},400);
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!key)return reply({error:"Servis şu anda kullanılamıyor."},503);
@@ -21,7 +22,8 @@ Deno.serve(protect(async req=>{
   if(limitError||!allowedRequest)return reply({error:"Çok fazla deneme. Lütfen daha sonra tekrar deneyin."},429);
   const identities=await admin.rpc('academy_login_identity',{p_identity:name,p_student:false});
   if(identities.error)return reply({error:'Hesap kontrol edilemedi.'},503);
-  const account=identities.data?.[0];
+  const resolved=identities.data?.[0];
+  const account=(!role||resolved?.role===role)?resolved:null;
   if(account?.role==='admin'){
    try{await requestAdminRecovery(admin,account)}catch{return reply({error:'Kurtarma e-postası gönderilemedi. Biraz sonra yeniden deneyin.'},503)}
   }

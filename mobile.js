@@ -2,7 +2,13 @@
 (()=>{'use strict';
  const C=window.Capacitor,native=!!C?.isNativePlatform?.();
  const vault=native?(C.Plugins?.SecureLogin||C.registerPlugin?.('SecureLogin')):null;
- let savedRole='student',credentialRevision=0;
+ let savedRole='student',credentialRevision=0,restoredRevision=-1;
+ const roleTab={student:'authLoginTab',teacher:'authTeacherTab',admin:'authAdminTab'};
+ const linkRole=()=>window.location?.search?({sporcu:'student',antrenor:'teacher',yonetim:'admin'})[new URLSearchParams(window.location.search).get('giris')]:undefined;
+ function rememberedRole(role,identity){
+  const name=String(identity||'').trim().normalize('NFC').toLocaleLowerCase('tr');
+  return role==='teacher'&&name==='baridayönetim'?'admin':(roleTab[role]?role:'student');
+ }
  const stored=key=>{try{return localStorage.getItem(key)}catch{return null}};
  function message(text){let el=document.getElementById('mobileStatus');if(!el){el=document.createElement('p');el.id='mobileStatus';el.setAttribute('role','status');document.body.append(el)}el.textContent=text;el.hidden=!text;}
  function network(){message(navigator.onLine?'':'Çevrimdışısın. Giriş ve kayıt işlemleri için bağlantı gerekiyor. Açık çalışmalarını sürdürebilirsin.');}
@@ -21,9 +27,11 @@
    if(!item||revision!==credentialRevision||identityField.value!==before[0]||passwordField.value!==before[1]||document.getElementById('app')?.hidden===false)return false;
    const identity=item.identity||item.id,password=item.password;
    if(!identity||!password)return false;
-   savedRole=item.role||stored('barida-login-role')||'student';
-   document.getElementById(savedRole==='teacher'?'authTeacherTab':'authLoginTab')?.click();
+   savedRole=rememberedRole(item.role||stored('barida-login-role'),identity);
+   if(linkRole()&&linkRole()!==savedRole)return false;
+   document.getElementById(roleTab[savedRole])?.click();
    document.getElementById('authEmail').value=identity;document.getElementById('authPassword').value=password;document.getElementById('authRemember').checked=true;
+   restoredRevision=credentialRevision;
    return true;
   }catch{return false;}
  }
@@ -35,6 +43,12 @@
    return false;
   },
   async clear(){credentialRevision++;try{localStorage.removeItem('chess-academy-identity');localStorage.removeItem('barida-login-role')}catch{}if(vault)await vault.clear();},
+  async forgetRejectedPassword(){
+   if(!vault||restoredRevision!==credentialRevision)return false;
+   restoredRevision=-1;
+   try{await vault.clear()}catch{}
+   return true;
+  },
   restore
  };
  let nativeUiScheduled=false;
@@ -57,8 +71,8 @@
   if(native&&document.getElementById('hero-title')){const links=document.createElement('nav');links.id='nativePublicShortcuts';links.setAttribute('aria-label','Kulüp kısayolları');for(const [title,url] of [['Sporcu / Antrenör Girişi','academy.html'],['Kulübümüz','#biz-kimiz'],['İletişim','#iletisim']]){const a=document.createElement('a');a.textContent=title;a.href=url;links.append(a)}document.getElementById('hero-title').after(links);document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.preload='none'})}
   const form=document.getElementById('authForm');if(!form)return;
   for(const event of ['input','change'])form.addEventListener(event,()=>{credentialRevision++});
-  for(const id of ['authLoginTab','authTeacherTab'])document.getElementById(id)?.addEventListener('click',()=>{credentialRevision++});
-  const saved=stored('barida-login-role');if(saved==='teacher')document.getElementById('authTeacherTab')?.click();
+  for(const id of Object.values(roleTab))document.getElementById(id)?.addEventListener('click',()=>{credentialRevision++});
+  const saved=stored('barida-login-role');if(saved&&!linkRole())document.getElementById(roleTab[rememberedRole(saved,stored('chess-academy-identity'))])?.click();
   if(native){
    restore();const nav=document.createElement('nav');nav.id='nativeBottomNav';nav.setAttribute('aria-label','Uygulama gezinmesi');
    for(const [icon,title,route] of [['⌂','Ana Sayfa','club-home'],['♞','Analiz','home'],['✓','Ödevler','assignments'],['↗','Rating','progress']]){

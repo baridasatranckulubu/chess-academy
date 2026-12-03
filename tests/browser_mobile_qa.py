@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 source=ast.parse((ROOT/'tests/browser_club_qa.py').read_text())
 MOCK=next(ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MOCK' for t in n.targets))
 MOCK=MOCK.replace('ROLE','"teacher"').replace('getUser:async()=>({data:{user:session.user},error:null}),refreshSession:async()=>({data:{session},error:null}),getSession:async()=>({data:{session}})','getUser:async()=>({data:{user:session.user},error:null}),refreshSession:async()=>({data:{session},error:null}),getSession:async()=>({data:{session:null}}),signInWithPassword:async()=>({data:{session},error:null})')
+MOCK=MOCK.replace('signInWithPassword:async()=>({data:{session},error:null})','setSession:async()=>({data:{session},error:null})')
 NATIVE="""
 window.__vault={identity:'trainer@example.invalid',password:'test-only-password-123',role:'teacher'};window.__saved=0;
 window.Capacitor={isNativePlatform:()=>true,Plugins:{SecureLogin:{load:async()=>window.__vault||{},save:async data=>{window.__saved++;window.__vault=data},clear:async()=>{window.__vault=null}},App:{addListener:()=>{},minimizeApp:()=>{}}}};
@@ -21,7 +22,14 @@ try:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
   context=browser.new_context(viewport={'width':360,'height':800});context.add_init_script(MOCK+NATIVE)
   context.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=''))
-  context.route('https://**.supabase.co/**',lambda r:r.abort())
+  def api(route):
+   if route.request.url.endswith('/academy-teacher-login'):
+    if route.request.post_data_json.get('password')=='test-only-password-123':
+     route.fulfill(status=200,json={'session':{'access_token':'test-token','refresh_token':'test-refresh'}})
+    else:
+     route.fulfill(status=401,json={'error':'Kullanıcı adı veya şifre hatalı.'})
+   else:route.abort()
+  context.route('https://**.supabase.co/**',api)
   page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   public=(ROOT/'index.html').read_text()
   context.route('**/index.html',lambda r:r.fulfill(status=200,content_type='text/html',body=public))
@@ -102,6 +110,15 @@ try:
   page.locator('#logout').click();assert page.locator('#authRecall, #authForget').count()==0
   page.evaluate('window.BaridaLoginMemory.clear()')
   assert page.evaluate('window.__vault===null')
+  page.add_init_script("window.__vault={identity:'baridayönetim',password:'old-test-password',role:'teacher'};")
+  page.goto(f'http://127.0.0.1:{server.server_port}/academy.html?giris=yonetim')
+  page.wait_for_function("document.getElementById('authPassword').value==='old-test-password'")
+  assert 'active' in page.locator('#authAdminTab').get_attribute('class')
+  page.locator('#authSubmit').click()
+  page.locator('#authMessage').filter(has_text='Bu cihazda kayıtlı şifre kabul edilmedi').wait_for()
+  assert page.locator('#authPassword').input_value()==''
+  assert page.evaluate('window.__vault===null')
+  assert page.locator('#authEmail').input_value()=='baridayönetim'
   assert not errors,errors
   print('PASS native restore/save/forget, coach role restoration, no plaintext web storage, 4 viewport sizes, bottom navigation and Android back')
   browser.close()

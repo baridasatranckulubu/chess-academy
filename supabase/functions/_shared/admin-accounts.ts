@@ -1,7 +1,7 @@
 export const RECOVERY_EMAIL='baridasatranckulubu@gmail.com';
 export const RECOVERY_OWNER='b863cf0f-777f-4472-aa0b-f979ffbf2961';
 export function staffIdentity(value){
- const s=String(value||'').trim();
+ const s=String(value||'').trim().normalize('NFC');
  return s.toLowerCase()==='hskgsuygar32@gmail.com'?'baridayönetim':s.includes('@')?s.toLowerCase():s.toLocaleLowerCase('tr');
 }
 export async function requireAdministrator(client,token){
