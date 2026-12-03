@@ -10,7 +10,7 @@ def constant(path,name):
  source=ast.parse((ROOT/path).read_text())
  return next(ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets))
 MOCK=constant('tests/browser_mobile_qa.py','NATIVE')+constant('tests/browser_club_qa.py','MOCK').replace('ROLE','"teacher"')
-MOCK=MOCK.replace('getSession:async()=>({data:{session}})','getSession:async()=>({data:{session:null}}),signInWithPassword:async()=>({data:{session},error:null})')
+MOCK=MOCK.replace('getSession:async()=>({data:{session}})','getSession:async()=>({data:{session:null}}),setSession:async()=>({data:{session},error:null})')
 BANK="""window.__selections=0;window.BaridaAssignmentBank={manifest:async()=>({complete:true,shards:['test'],count:100}),select:async()=>{window.__selections++;return [['A'+String(window.__selections).padStart(4,'0'),'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',['e2e4','e7e5','g1f3','b8c6'],400,['all']]]}}"""
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -47,7 +47,12 @@ try:
   context=browser.new_context(viewport={'width':360,'height':800},is_mobile=True,has_touch=True,device_scale_factor=2)
   context.add_init_script(MOCK)
   context.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(status=200,content_type='application/javascript',body=''))
-  context.route('https://**.supabase.co/**',lambda r:r.abort())
+  def api(route):
+   if route.request.url.endswith('/academy-teacher-login'):
+    assert route.request.post_data_json['role']=='teacher'
+    route.fulfill(status=200,json={'session':{'access_token':'test-token','refresh_token':'test-refresh'}})
+   else:route.abort()
+  context.route('https://**.supabase.co/**',api)
   context.route('**/assignment-bank.js*',lambda r:r.fulfill(status=200,content_type='application/javascript',body=BANK))
   page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(f'http://127.0.0.1:{server.server_port}/academy.html');page.wait_for_function("document.getElementById('authPassword').value==='test-only-password-123'")
@@ -61,7 +66,8 @@ try:
   assert frame.evaluate('ChessAcademyDemo.analysisHistory().moves.length')==fen,'Scrolling must not move a piece'
   frame.locator('#board [data-square="e2"]').tap();frame.locator('#board [data-square="e4"]').tap()
   assert frame.evaluate('ChessAcademyDemo.analysisHistory().moves.length')==fen+1,'Two taps must still make a move'
-  page.set_viewport_size({'width':360,'height':600})
+  # Leave enough scroll range on compact Chromium/mobile viewports.
+  page.set_viewport_size({'width':360,'height':540})
   page.goto(f'http://127.0.0.1:{server.server_port}/puzzles.html');page.wait_for_function('document.getElementById("status").textContent==="Sıra sende"')
   page.wait_for_function('window.__selections===2')
   page.evaluate("()=>{window.__rank=document.querySelector('.ca-ranks span');window.__piece=document.querySelector('#board [data-square=\"b8\"] .piece');window.__mutations=0;new MutationObserver(items=>window.__mutations+=items.filter(i=>i.type==='childList').length).observe(document.getElementById('board'),{childList:true,subtree:true})}")
