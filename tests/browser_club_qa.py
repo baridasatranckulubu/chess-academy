@@ -42,7 +42,7 @@ try:
    assert page.locator('#caAdminBellCount').inner_text()==('2' if role=='admin' else '1')
    if role!='admin':assert 'academy_sync_payment_notifications' not in page.evaluate('window.__rpc')
    for theme in ['dark','light']:
-    if theme=='light':page.locator('#caThemeToggle').click()
+    if page.locator('html').get_attribute('data-academy-theme')!=theme:page.locator('#caThemeToggle').click()
     for width in [1440,768,390,320]:
      page.set_viewport_size({'width':width,'height':1040})
      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),(role,theme,width,'horizontal overflow')

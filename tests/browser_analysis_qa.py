@@ -85,7 +85,7 @@ try:
   host.get_by_text('🎯 Antrenman',exact=True).click();host.get_by_role('button',name='♟ Analiz Tahtası',exact=True).click()
   host.locator('.home-board-frame').wait_for();embedded=host.locator('.home-board-frame').element_handle().content_frame();embedded.locator('#caAnalysisSide').wait_for()
   for theme in ['dark','light']:
-   if theme=='light':host.locator('#caThemeToggle').click()
+   if host.locator('html').get_attribute('data-academy-theme')!=theme:host.locator('#caThemeToggle').click()
    embedded.wait_for_function("getComputedStyle(document.documentElement).backgroundColor==='rgba(0, 0, 0, 0)' && getComputedStyle(document.body).backgroundColor==='rgba(0, 0, 0, 0)'")
   for delta in [-180,300]:
    before=host.locator('.board-studio-resizer').bounding_box()['width'];grip=embedded.locator('.ca-board-resize-se').bounding_box();x=grip['x']+15;y=grip['y']+15
