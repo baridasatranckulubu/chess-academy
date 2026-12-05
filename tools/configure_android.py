@@ -54,3 +54,11 @@ s=p.read_text()
 if 'android.permission.POST_NOTIFICATIONS' not in s:
  s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',1)
 p.write_text(s)
+
+# Set the version displayed by Android for this live-site build.
+gradle = root / 'android/app/build.gradle'
+settings = gradle.read_text()
+for field, value in [('versionCode', '2'), ('versionName', '"1.0.1"')]:
+ settings, count = re.subn(r'(?m)^(\s*' + field + r'\s+).+$', lambda m: m[1] + value, settings)
+ assert count == 1, field
+gradle.write_text(settings)

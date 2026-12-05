@@ -65,6 +65,17 @@ public class CredentialVaultTest {
    assertTrue(foreground instanceof android.graphics.drawable.InsetDrawable);
    assertTrue(((android.graphics.drawable.InsetDrawable)foreground).getDrawable() instanceof android.graphics.drawable.BitmapDrawable);
    assertEquals(0,context.getResources().getIdentifier("ic_launcher_foreground","drawable",context.getPackageName()));
+   scenario.onActivity(activity->activity.getBridge().getWebView().evaluateJavascript(
+     "document.querySelector('#nativePublicShortcuts a[href*=yonetim]').click()",null));
+   boolean adminSelected=false;
+   for(int attempt=0;attempt<60;attempt++){
+    ArrayBlockingQueue<String> result=new ArrayBlockingQueue<>(1);
+    scenario.onActivity(activity->activity.getBridge().getWebView().evaluateJavascript(
+      "Boolean(document.querySelector('#authAdminTab.active') && document.getElementById('authEmail').value!=='Test Sporcu')",result::offer));
+    if("true".equals(result.poll(2,TimeUnit.SECONDS))){adminSelected=true;break;}
+    Thread.sleep(500);
+   }
+   assertTrue("Management shortcut must open admin sign-in with a student login remembered",adminSelected);
    scenario.onActivity(activity->activity.getBridge().getWebView().loadUrl(LiveSite.ORIGIN+"/academy.html"));
    boolean restored=false;
    for(int n=0;n<40;n++){

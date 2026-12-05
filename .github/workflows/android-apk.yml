@@ -69,7 +69,7 @@ jobs:
       - name: Upload tested installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Barida-Satranc-1.0.0-APK
+          name: Barida-Satranc-1.0.1-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
