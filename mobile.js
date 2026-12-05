@@ -68,7 +68,7 @@
  }
  function queueNativeUi(){if(nativeUiScheduled)return;nativeUiScheduled=true;requestAnimationFrame(()=>{nativeUiScheduled=false;refreshNativeUi()})}
  document.addEventListener('DOMContentLoaded',()=>{
-  if(native&&document.getElementById('hero-title')){const links=document.createElement('nav');links.id='nativePublicShortcuts';links.setAttribute('aria-label','Kulüp kısayolları');for(const [title,url] of [['Sporcu / Antrenör Girişi','academy.html'],['Kulübümüz','#biz-kimiz'],['İletişim','#iletisim']]){const a=document.createElement('a');a.textContent=title;a.href=url;links.append(a)}document.getElementById('hero-title').after(links);document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.preload='none'})}
+  if(native&&document.getElementById('hero-title')){const links=document.createElement('nav');links.id='nativePublicShortcuts';links.setAttribute('aria-label','Kulüp kısayolları');for(const [title,url] of [['Sporcu / Antrenör Girişi','academy.html'],['Yönetim Girişi','academy.html?giris=yonetim'],['Kulübümüz','#biz-kimiz'],['İletişim','#iletisim']]){const a=document.createElement('a');a.textContent=title;a.href=url;links.append(a)}document.getElementById('hero-title').after(links);document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.preload='none'})}
   const form=document.getElementById('authForm');if(!form)return;
   for(const event of ['input','change'])form.addEventListener(event,()=>{credentialRevision++});
   for(const id of Object.values(roleTab))document.getElementById(id)?.addEventListener('click',()=>{credentialRevision++});
