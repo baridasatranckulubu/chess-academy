@@ -33,7 +33,7 @@ jobs:
         shell: python
         run: |
           from pathlib import Path
-          import shutil
+          import json, re, shutil, subprocess
           root = Path(".")
           out = Path("_pages")
           out.mkdir()
@@ -44,6 +44,16 @@ jobs:
           for name in ["assets", "data", "puzzle-data", "puzzle-full", "engines", "i18n"]:
               if (root / name).is_dir():
                   shutil.copytree(root / name, out / name)
+          revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          assert re.fullmatch(r"[0-9a-f]{40}", revision)
+          (out / "site-version.json").write_text(json.dumps({"revision": revision}))
+          for page in out.glob("*.html"):
+              html = page.read_text()
+              if "live-updates.js" in html:
+                  tag = f'<meta name="barida-revision" content="{revision}">'
+                  html, count = re.subn(r"<head\s*>", lambda m: m[0] + tag, html, count=1, flags=re.I)
+                  assert count == 1, page
+                  page.write_text(html)
           assert sum(1 for p in out.rglob("*") if p.is_file()) < 20000
           assert (out / "index.html").is_file()
           assert (out / "academy.html").is_file()
