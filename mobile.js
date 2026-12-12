@@ -10,12 +10,17 @@
   return role==='teacher'&&name==='baridayönetim'?'admin':(roleTab[role]?role:'student');
  }
  const stored=key=>{try{return localStorage.getItem(key)}catch{return null}};
+ // The native shell opens the public home on cold starts. Route existing sessions
+ // to the panel; academy.js still verifies the account with Supabase before opening it.
+ if(native&&['/','/index.html'].includes(location.pathname)&&!location.hash&&!location.search){
+  try{const session=JSON.parse(stored('sb-kbqupsfylankcjgtjzld-auth-token')||'null');if(typeof session?.refresh_token==='string'&&session.refresh_token){location.replace('academy.html');return;}}catch{}
+ }
  function message(text){let el=document.getElementById('mobileStatus');if(!el){el=document.createElement('p');el.id='mobileStatus';el.setAttribute('role','status');document.body.append(el)}el.textContent=text;el.hidden=!text;}
  function network(){message(navigator.onLine?'':'Çevrimdışısın. Giriş ve kayıt işlemleri için bağlantı gerekiyor. Açık çalışmalarını sürdürebilirsin.');}
  window.addEventListener('online',network);window.addEventListener('offline',network);network();
  if(native){document.documentElement.classList.add('barida-native');const App=C.Plugins?.App||C.registerPlugin?.('App');
   App.addListener('appStateChange',({isActive})=>{window.BaridaAppActive=isActive;window.dispatchEvent(new Event('barida-app-state'));window.BaridaSiteTime?.setAppActive(isActive);if(isActive)window.BaridaPush?.resume().catch(()=>{})});
-  App.addListener('backButton',()=>{if(window.baridaHandleBack?.())return;if(location.pathname.endsWith('academy.html')){location.href='index.html';return}App.minimizeApp();});
+  App.addListener('backButton',()=>{if(window.baridaHandleBack?.())return;if(location.pathname.endsWith('academy.html')&&document.getElementById('app')?.hidden!==false){location.href='index.html';return}App.minimizeApp();});
  }
  async function restore(explicit=false){
   const revision=++credentialRevision,identityField=document.getElementById('authEmail'),passwordField=document.getElementById('authPassword');
