@@ -536,10 +536,13 @@ function registrationStatus(el,message,state='pending'){
 }
 // A revoked session can still have an unexpired JWT; validate restored sessions with Auth.
 let clubSessionRefresh=null;
+// A network failure is not a revoked session. Keep the refresh token for a later retry.
+function clubSessionRevoked(error){return ['session_not_found','session_expired','refresh_token_not_found','refresh_token_already_used','user_not_found','user_banned'].includes(error?.code)||error?.name==='AuthSessionMissingError'}
+function clubSessionUnavailable(){return Error('Oturum doğrulama servisine şu anda ulaşılamıyor. Bağlantı sağlandığında yeniden denenecek.');}
 async function refreshClubSession(){
  if(!clubSessionRefresh)clubSessionRefresh=authClient.auth.refreshSession().finally(()=>{clubSessionRefresh=null});
  const {data,error}=await clubSessionRefresh;
- if(error||!data?.session){await expireClubSession();throw Error('Oturumunuz sona erdi. Lütfen yeniden giriş yapın.')}
+ if(error||!data?.session){if(error&&!clubSessionRevoked(error))throw clubSessionUnavailable();await expireClubSession();throw Error('Oturumunuz sona erdi. Lütfen yeniden giriş yapın.')}
  return data.session;
 }
 async function expireClubSession(){
@@ -554,7 +557,7 @@ async function expireClubSession(){
  authStatus('Oturumunuz sona erdi. Devam etmek için yeniden giriş yapın.',true);
 }
 async function adminTeacherAction(payload){
- let {data:{session}}=await authClient.auth.getSession();if(!session){await expireClubSession();throw Error('Yönetici oturumu gerekli')}
+ let {data:{session},error:sessionError}=await authClient.auth.getSession();if(sessionError&&!clubSessionRevoked(sessionError))throw clubSessionUnavailable();if(!session){await expireClubSession();throw Error('Yönetici oturumu gerekli')}
  for(let attempt=0;attempt<2;attempt++){
   const response=await fetch('https://kbqupsfylankcjgtjzld.supabase.co/functions/v1/academy-admin-teachers',{method:'POST',headers:{'content-type':'application/json','apikey':'sb_publishable_BCw6h-WGENfTHeyMa2qqYw_E-f-1QdG','authorization':'Bearer '+session.access_token},body:JSON.stringify(payload)});
   const data=await response.json();
@@ -1716,7 +1719,7 @@ const authClient=window.supabase?.createClient('https://kbqupsfylankcjgtjzld.sup
 let authMode='login';let selectedLoginRole='student';
 function authStatus(msg,err=false){const el=$('authMessage');el.textContent=msg;el.className=err?'auth-error':'auth-ok'}
 function setAuthMode(mode){authMode=mode;const signup=mode==='signup';$('authSignupFields').hidden=!signup;$('authLoginTab').classList.toggle('active',!signup);if($('authSignupTab'))if($('authSignupTab'))$('authSignupTab').classList.toggle('active',signup);$('authSubmit').textContent=signup?'Hesap Oluştur':'Giriş Yap';$('authReset').hidden=signup;$('authPassword').autocomplete=signup?'new-password':'current-password';$('authPhone').required=signup;$('authAddress').required=signup;$('authDisplayName').required=signup;authStatus('')}
-async function openRealSession(session,expectedRole=null){if(!session?.user)return;const generation=++sessionGeneration,current=()=>generation===sessionGeneration;try{let verified=await authClient.auth.getUser(session.access_token);if(!current())return;if(verified.error||!verified.data?.user){session=await refreshClubSession();if(!current())return;verified=await authClient.auth.getUser(session.access_token);if(!current())return;if(verified.error||!verified.data?.user){await expireClubSession();return}}if(verified.data.user.id!==session.user.id){await expireClubSession();return}}catch(e){if(!current())return;if(!$('entry').hidden)authStatus(e.message||'Oturum doğrulanamadı.',true);return;}const {data:profile,error}=await authClient.from('profiles').select('username,display_name,role').eq('id',session.user.id).single();if(!current())return;if(error||!profile){authStatus('Profil yüklenemedi. Destekle iletişime geçin.',true);return}if(expectedRole&&profile.role!==expectedRole){await authClient.auth.signOut({scope:'local'});authStatus('Bu hesap için '+(loginRoles[profile.role]?.label||'doğru')+' sekmesini seçin.',true);return}let isActive=true;if(profile.role==='student'){const {data:account,error:accountError}=await authClient.from('academy_student_status').select('active').eq('student_id',session.user.id).maybeSingle();if(!current())return;if(accountError){authStatus('Hesap durumu kontrol edilemedi: '+accountError.message,true);return}isActive=account?.active!==false;}studentAccountActive=isActive;realUser=session.user;realProfile=profile;activeStudent=session.user.id;syncStudent();login(profile.role==='teacher'||profile.role==='admin'?'teacher':'student');window.baridaFinishBoot?.();if(!isActive)return;window.BaridaPush?.connect(authClient,realUser).catch(()=>{});if(profile.role==='student')await loadRealProgress();if(!current())return;window.BaridaWelcome?.open({client:authClient,user:realUser,role:profile.role,name:profile.display_name});}
+async function openRealSession(session,expectedRole=null){if(!session?.user)return;const generation=++sessionGeneration,current=()=>generation===sessionGeneration;try{let verified=await authClient.auth.getUser(session.access_token);if(!current())return;if(verified.error||!verified.data?.user){if(verified.error&&!clubSessionRevoked(verified.error)&&![401,403].includes(verified.error.status)&&verified.error.code!=='bad_jwt')throw clubSessionUnavailable();session=await refreshClubSession();if(!current())return;verified=await authClient.auth.getUser(session.access_token);if(!current())return;if(verified.error||!verified.data?.user){if(verified.error&&!clubSessionRevoked(verified.error))throw clubSessionUnavailable();await expireClubSession();return}}if(verified.data.user.id!==session.user.id){await expireClubSession();return}}catch(e){if(!current())return;if(!$('entry').hidden)authStatus(e.message||'Oturum doğrulanamadı.',true);return;}const {data:profile,error}=await authClient.from('profiles').select('username,display_name,role').eq('id',session.user.id).single();if(!current())return;if(error||!profile){authStatus('Profil yüklenemedi. Destekle iletişime geçin.',true);return}if(expectedRole&&profile.role!==expectedRole){await authClient.auth.signOut({scope:'local'});authStatus('Bu hesap için '+(loginRoles[profile.role]?.label||'doğru')+' sekmesini seçin.',true);return}let isActive=true;if(profile.role==='student'){const {data:account,error:accountError}=await authClient.from('academy_student_status').select('active').eq('student_id',session.user.id).maybeSingle();if(!current())return;if(accountError){authStatus('Hesap durumu kontrol edilemedi: '+accountError.message,true);return}isActive=account?.active!==false;}studentAccountActive=isActive;realUser=session.user;realProfile=profile;activeStudent=session.user.id;syncStudent();login(profile.role==='teacher'||profile.role==='admin'?'teacher':'student');window.baridaFinishBoot?.();if(!isActive)return;window.BaridaPush?.connect(authClient,realUser).catch(()=>{});if(profile.role==='student')await loadRealProgress();if(!current())return;window.BaridaWelcome?.open({client:authClient,user:realUser,role:profile.role,name:profile.display_name});}
 $('authPasswordToggle').onclick=()=>{const p=$('authPassword'),b=$('authPasswordToggle');p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'👁':'🙈';b.setAttribute('aria-pressed',String(p.type==='text'));b.setAttribute('aria-label',p.type==='password'?'Şifreyi göster':'Şifreyi gizle')};try{const saved=localStorage.getItem('chess-academy-identity');if(saved){$('authEmail').value=saved;$('authRemember').checked=true}else $('authRemember').checked=false}catch{}$('authRemember').onchange=()=>{if(!$('authRemember').checked)try{localStorage.removeItem('chess-academy-identity');window.BaridaLoginMemory?.clear().catch(()=>{})}catch{}};
 const loginRoles={
  student:{tab:'authLoginTab',label:'Sporcu Girişi',hint:'Kullanıcı adı veya eski hesap için ad soyad'},
@@ -1741,7 +1744,7 @@ if(requestedLoginRole)selectLoginRole(requestedLoginRole);
 $('authForm').onsubmit=async e=>{
  e.preventDefault();
  if(!authClient)return authStatus('Giriş servisi yüklenemedi.',true);
- const submit=$('authSubmit');if(submit.disabled)return;
+ const submit=$('authSubmit');if(submit.disabled||restoringClubSession)return;
  const loginRole=selectedLoginRole,identity=$('authEmail').value.trim().normalize('NFC').replace(/\s+/g,' '),password=$('authPassword').value;
  if(!identity||!password)return authStatus('Kullanıcı adınızı ve şifrenizi girin.',true);
  if(loginRole==='student'&&identity.includes('@'))return authStatus('Sporcu girişi için kullanıcı adınızı veya ad soyadınızı girin.',true);
@@ -1793,7 +1796,24 @@ $('authReset').onclick=async()=>{
  }catch(err){authStatus(/failed to fetch/i.test(err.message)?'Talep servisine ulaşılamıyor. Lütfen tekrar deneyin.':err.message,true)}
  finally{btn.disabled=false}
 };
-if(authClient){authClient.auth.getSession().then(async({data})=>{try{if(data?.session&&!$('entry').hidden){await openRealSession(data.session)}}finally{window.baridaFinishBoot?.()}}).catch(()=>window.baridaFinishBoot?.());authClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){sessionGeneration++;progressSaveQueue=Promise.resolve();window.BaridaNotificationFiles?.reset();window.BaridaResultSync?.disconnect();window.BaridaPush?.disconnect();window.BaridaSiteTime?.disconnect();realUser=null;realProfile=null;role='';$('createStudentOpen').hidden=true;$('entry').hidden=false;$('app').hidden=true;renderEntry()}})}
+let restoringClubSession=false,clubRestoreRetries=0,clubRestoreTimer=null;
+async function restoreClubSession(){
+ if(!authClient||restoringClubSession||realUser||$('entry').hidden||$('authSubmit').disabled||document.hidden||window.BaridaAppActive===false)return;
+ restoringClubSession=true;
+ try{
+  const {data,error}=await authClient.auth.getSession();
+  if(error){if(!clubSessionRevoked(error))throw clubSessionUnavailable();return}
+  if(!data?.session||$('authSubmit').disabled||realUser)return;
+  await openRealSession(data.session);
+  if(!realUser&&clubRestoreRetries<3){clubRestoreRetries++;clearTimeout(clubRestoreTimer);clubRestoreTimer=setTimeout(restoreClubSession,4000)}
+ }catch(error){if(!realUser&&!$('entry').hidden){authStatus(error.message||'Oturum doğrulanamadı.',true);if(clubRestoreRetries<3){clubRestoreRetries++;clearTimeout(clubRestoreTimer);clubRestoreTimer=setTimeout(restoreClubSession,4000)}}}
+ finally{restoringClubSession=false;window.baridaFinishBoot?.()}
+}
+if(authClient){
+ restoreClubSession();
+ const resumeClubSession=()=>{if(document.hidden||window.BaridaAppActive===false)return;clubRestoreRetries=0;clearTimeout(clubRestoreTimer);restoreClubSession()};
+ window.addEventListener('online',resumeClubSession);window.addEventListener('barida-app-state',resumeClubSession);document.addEventListener('visibilitychange',resumeClubSession);
+ authClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){sessionGeneration++;progressSaveQueue=Promise.resolve();window.BaridaNotificationFiles?.reset();window.BaridaResultSync?.disconnect();window.BaridaPush?.disconnect();window.BaridaSiteTime?.disconnect();realUser=null;realProfile=null;role='';$('createStudentOpen').hidden=true;$('entry').hidden=false;$('app').hidden=true;renderEntry()}})}
 function closeAcademyMenus(){
  document.querySelectorAll('#sidebar .nav-category[open]').forEach(menu=>{menu.open=false});
  const studentMenu=$('studentPanelMenu');if(studentMenu&&!studentMenu.hidden){studentMenu.hidden=true;$('createStudentOpen')?.setAttribute('aria-expanded','false')}
